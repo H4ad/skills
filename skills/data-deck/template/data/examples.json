@@ -1,0 +1,13 @@
+{
+ "sample": {
+  "total": "PR waits",
+  "lead": { "name": "changes", "seconds": 12 },
+  "jobs": [
+   { "group": "go", "name": "build", "start": 0, "end": 442 },
+   { "group": "go", "name": "test", "start": 1, "end": 419 },
+   { "group": "js", "name": "test", "start": 1, "end": 639, "skip": true },
+   { "group": "js", "name": "lint", "start": 1, "end": 48, "skip": true },
+   { "group": "js", "name": "js-build", "start": 0, "end": 45, "added": true }
+  ]
+ }
+}

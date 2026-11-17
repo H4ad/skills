@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+	/* To use the product's own fonts: @font-face { font-family: InterV; src: url('__REPO__/path/to/font.woff2'); } */
+	* { box-sizing: border-box; margin: 0; }
+	body { background: #000; }
+	.card { width: 1440px; height: 810px; position: relative; overflow: hidden; color: #f4f5f7; font-family: InterV, Inter, sans-serif;
+		background: radial-gradient(1100px 600px at 78% 18%, rgba(78,116,248,.22), transparent 60%),
+			radial-gradient(900px 520px at 8% 100%, rgba(242,92,52,.16), transparent 60%), #0b0c10; padding: 96px 112px; }
+	.grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 48px 48px;
+		mask-image: radial-gradient(ellipse at 60% 40%, #000 30%, transparent 75%); }
+	.brand { position: relative; display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+	.brand img { width: 40px; height: 40px; }
+	h1 { position: relative; font-size: 104px; line-height: 1; font-weight: 700; letter-spacing: -.035em; margin-top: 150px; }
+	h1 span { color: #7d9bff; }
+	.lead { position: relative; font-size: 30px; line-height: 1.45; color: #c3c7d1; max-width: 1020px; margin-top: 32px; font-weight: 400; }
+	.foot { position: absolute; left: 112px; bottom: 80px; display: flex; gap: 12px; font-size: 20px; color: #9aa0ad; }
+	.pill { border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 8px 18px; background: rgba(255,255,255,.04); color: #dfe3ea; }
+	h2 { position: relative; font-size: 64px; font-weight: 700; letter-spacing: -.03em; margin-top: 44px; }
+	.code { position: relative; margin-top: 34px; width: 700px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12);
+		background: rgba(14,15,20,.9); padding: 26px 30px; font: 400 18px/1.6 GeistMono, monospace; color: #d7dbe4; white-space: pre; }
+	.k { color: #c792ea; } .s { color: #a5d6a7; } .f { color: #82aaff; } .c { color: #6b7280; }
+	.list { position: absolute; right: 112px; top: 262px; width: 440px; display: grid; gap: 22px; }
+	.item b { display: block; font: 600 21px/1.3 GeistMono, monospace; color: #9fb4ff; margin-bottom: 6px; }
+	.item { font-size: 20px; line-height: 1.45; color: #c3c7d1; }
+</style>
+</head>
+<body>
+<!-- Every section.card becomes <id>.png. build.sh uses intro and outro; delete one to leave it out. -->
+<section class="card" id="intro">
+	<div class="grid"></div>
+	<div class="brand">Product name</div>
+	<h1>Feature <span>name</span></h1>
+	<p class="lead">One or two lines: what it is and what it lets someone do.</p>
+	<div class="foot"><span class="pill">first thing shown</span><span class="pill">second thing shown</span></div>
+</section>
+<section class="card" id="outro">
+	<div class="grid"></div>
+	<div class="brand">Product name</div>
+	<h2>Try it</h2>
+	<div class="code"><span class="c">// where to start, a command or a short snippet</span>
+<span class="k">const</span> x = <span class="f">example</span>(<span class="s">'value'</span>);</div>
+	<div class="list">
+		<div class="item"><b>docs/path.md</b>What the reader finds there</div>
+		<div class="item"><b>ENV_OR_SETTING</b>How to turn it on</div>
+	</div>
+</section>
+</body>
+</html>

@@ -1,0 +1,170 @@
+{
+	"title": "RadioCards review: proposed fixes",
+	"subtitle": "feat/radio-cards, `packages/ui/src/radio-cards`. Nothing applied to the tree.",
+	"repoRoot": "/path/to/repo",
+	"paths": [
+		"packages/ui/src/radio-cards"
+	],
+	"summary": [
+		"The review reported 11 findings. I checked each against the code, Base UI 1.7.0 and Chromium. Six turn into changes below, and five are dropped with the reason.",
+		"Verified on the full stack: 190 of 190 radio-cards tests pass in Chromium (vitest browser), and `tsgo --noEmit` is clean. The new tests for changes 1 and 3 fail on the original code. Firefox and WebKit were not run.",
+		"Each patch builds on the previous one. Apply one at a time in order, or all at once:"
+	],
+	"fixes": [
+		{
+			"step": "01",
+			"slug": "required-only-while-empty",
+			"status": "fix",
+			"statusLabel": "Fix, engine-dependent",
+			"title": "Drop `required` from the cards once one is checked",
+			"where": "radio-cards.tsx",
+			"claim": "With `required` and no `name`, the form never validates once a card is checked, because every hidden radio is `required` and an unnamed radio is a group of one.",
+			"found": [
+				"Base UI sets `required` on every hidden radio (`RadioRoot.js`, `required = requiredGroup || requiredProp`). Confirmed.",
+				"Per the HTML spec an unnamed radio is its own group, so each unchecked one reports `valueMissing` and the form stays blocked. That is the bug the review describes, and Firefox follows the spec here.",
+				"Chromium does not: it never flags an unnamed radio, so in the test browser the form is valid before and after the click. There, `required` without `name` blocks nothing at all.",
+				"Firefox and WebKit could not be run locally (the cached builds do not match Playwright 1.61), so the Firefox side is from the spec, not a run."
+			],
+			"change": [
+				"`required` reaches Base UI only while no enabled card is checked, the rule `RadioCards.Multiple` already uses.",
+				"`hasCheckedCard` and `NO_VALUES` move from `radio-cards-multiple.tsx` to `utils.ts` so both groups share them.",
+				"Side effect: the root loses `aria-required` once a card is checked, the same as the cards of `Multiple`."
+			],
+			"tests": "New test: every hidden input carries `required` while the group is empty, and none does after a click. It fails on the original code.",
+			"decision": "Chromium still never blocks an unnamed required group. If that matters, a type rule that asks for `name` next to `required` is the clean fix. That is an API choice, so it is not in this patch.",
+			"ref": "Review finding 1",
+			"screenshots": [
+				{
+					"before": "shots/required-before.png",
+					"after": "shots/required-after.png",
+					"caption": "The group after a card is checked: the browser no longer flags the other cards."
+				}
+			]
+		},
+		{
+			"step": "02",
+			"slug": "disabled-checked-card-doc",
+			"status": "doc",
+			"statusLabel": "Doc and test only",
+			"title": "Document that a disabled checked card fills `required` on RadioCards",
+			"where": "types.tsx",
+			"claim": "On single RadioCards, a checked disabled card satisfies `required` though it submits nothing. Multiple treats that case as empty.",
+			"found": [
+				"Confirmed in Chromium: `checkValidity()` is true and FormData has no `plan` entry.",
+				"This is the native radio rule: a disabled checked radio still counts for its named group. No attribute change gets around it. The first draft dropped `name` while the checked card is disabled, and it failed its own test, because Chromium never flags an unnamed radio.",
+				"A real fix needs `setCustomValidity` on a hidden input, with a message the library would have to hard-code and translate."
+			],
+			"change": [
+				"The `required` doc says what each group does, instead of describing the Multiple rule only."
+			],
+			"tests": "A table test pins both cases: a value that matches no item blocks the submit, a checked disabled card does not. Both submit nothing.",
+			"ref": "Review finding 3"
+		},
+		{
+			"step": "03",
+			"slug": "multiple-onchange-in-items-order",
+			"status": "fix",
+			"statusLabel": "Fix, behaviour change",
+			"title": "Report `RadioCards.Multiple` values in the order of `items`",
+			"where": "radio-cards-multiple.tsx",
+			"claim": "`onChange` reports checked values in click order, while FormData and the screen follow `items`.",
+			"found": [
+				"Confirmed. Base UI appends the toggled value. The existing test \"toggles the focused card on Space\" asserted `['traces', 'logs']`, the click order."
+			],
+			"change": [
+				"`orderByItems` sorts the list Base UI hands over before it reaches state and `onChange`. A value that matches no item keeps its place after the known ones (the sort is stable).",
+				"The `onChange` doc says the order."
+			],
+			"tests": "The existing Space test now expects `['logs', 'traces']`. It fails on the original code. A consumer that relied on click order sees a different array.",
+			"ref": "Review finding 4"
+		},
+		{
+			"step": "04",
+			"slug": "pass-resolved-readonly",
+			"status": "cleanup",
+			"statusLabel": "Cleanup",
+			"title": "Pass the resolved `isReadOnly` to Base UI in both groups",
+			"where": "radio-cards.tsx, radio-cards-multiple.tsx",
+			"claim": "Cards get the raw `readOnly` prop while the root uses `isReadOnly` from `useRadioCardsGroup`, two sources for one state.",
+			"found": [
+				"`resolveGroupReason` sets `isReadOnly = readOnly === true`, so nothing differs today. The single group had the same split (the review only named Multiple)."
+			],
+			"change": [
+				"Both groups read `isReadOnly`. No runtime change."
+			],
+			"tests": "Covered by the existing read-only tests.",
+			"ref": "Review finding 7"
+		},
+		{
+			"step": "05",
+			"slug": "restore-console-spies",
+			"status": "cleanup",
+			"statusLabel": "Test hygiene",
+			"title": "Restore `console.warn` spies in `afterEach`",
+			"where": "radio-cards.interaction.test.tsx",
+			"claim": "Four tests restore their spy at the end of the body, so a failed assertion leaves `console.warn` mocked for the rest of the file.",
+			"found": [
+				"Confirmed. The rendering and layout tests already use `afterEach(vi.restoreAllMocks)`."
+			],
+			"change": [
+				"Same `afterEach` as the sibling files. The four `warn.mockRestore()` calls go."
+			],
+			"tests": "No new test.",
+			"ref": "Review finding 6"
+		},
+		{
+			"step": "06",
+			"slug": "item-props-per-mode",
+			"status": "cleanup",
+			"statusLabel": "Type safety",
+			"title": "Split `RadioCardsItemProps` into a radio mode and a checkbox mode",
+			"where": "radio-cards-item.tsx",
+			"claim": "One flat props bag mixes radio-only `onUncheck` with checkbox-only `name`, `form`, `readOnly`, `required` and `focusableWhenDisabled`, so a prop passed to the wrong mode does nothing.",
+			"found": [
+				"Confirmed. Private type, two call sites."
+			],
+			"change": [
+				"A union on `multiple`. Each side pins the props of the other to `never`, so destructuring stays as it is and the runtime does not change."
+			],
+			"tests": "Checked with a throwaway file: `multiple` with `onUncheck`, and `required` without `multiple`, both fail `tsgo` with TS2322. The two real call sites type-check unchanged.",
+			"ref": "Review finding 8"
+		}
+	],
+	"dropped": [
+		{
+			"title": "Tooltip trigger `id` lands on the hidden input",
+			"where": "radio-cards-item.tsx",
+			"claim": "Base UI gives the trigger `id` to the hidden `<input>`, so the card never gets `data-popup-open` and a press does not close its tooltip.",
+			"why": "Not a bug. The ids do differ (card `base-ui-:rc:`, input `base-ui-:rb:`), but Base UI tracks the open trigger without them matching. On the original code the card gets `data-popup-open`, and a press on an enabled card closes its truncated-label tooltip. A disabled card keeps its reason open on press, with or without the fix I first wrote (a wrapper that moved the `id` onto the card). Measured in Chromium with a probe test against both versions.",
+			"ref": "Review finding 2"
+		},
+		{
+			"title": "Unitless `0` for `--radio-cards-column-min-size`",
+			"where": "radio-cards.module.scss",
+			"claim": "A unitless `0` makes `min()`/`max()` invalid and the grid falls back to `none`.",
+			"why": "True, and plain CSS: a length inside a math function has to be `0px`. Every token the library uses inside `min()`, `max()` or `calc()` has the same rule, so a fix for this one would be inconsistent. Registering the property with `@property` would also change how the fallback works.",
+			"ref": "Review finding 5"
+		},
+		{
+			"title": "Group body duplicated between the two groups",
+			"where": "radio-cards-multiple.tsx",
+			"claim": "The provider, boundary, card map and anchor wrap are copied from `radio-cards.tsx`.",
+			"why": "The `hasTooltip ? <TooltipAnchor>` wrap is the house pattern in radio-group, tabs and toggle-group too. The card props differ per mode, so sharing the map needs a render prop that costs more than the 20 lines it saves.",
+			"ref": "Review finding 9"
+		},
+		{
+			"title": "`hasCheckedCard` is O(items × values)",
+			"where": "utils.ts",
+			"claim": "Use a `Set` for the lookup.",
+			"why": "A card group holds a handful of items. A `Set` allocates on every call and saves nothing you could measure.",
+			"ref": "Review finding 10"
+		},
+		{
+			"title": "Token table shows an internal variable as a default",
+			"where": "index.ts",
+			"claim": "`--radio-cards-check-delay` defaults to `var(--radio-cards-internal-check-duration)` in the table.",
+			"why": "The table is generated by `scripts/extract-css-tokens.mjs` from the SCSS fallbacks, and 20 other components show `--*-internal-*` defaults the same way. If it is worth fixing, the fix belongs in the generator, for every component.",
+			"ref": "Review finding 11"
+		}
+	]
+}

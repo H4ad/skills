@@ -1,0 +1,122 @@
+{
+  "title": "Billing: what to do with the open audit items",
+  "subtitle": "Source: the audit notes of 2026-10-21, checked against `main` at 4f2c1e0.",
+  "repo": "acme/tracker",
+  "lint": "scripts/lint-body.sh",
+  "summary": [
+    "Each audit item gets one suggestion: a new task, an edit of a task that exists, a comment, a field change, or nothing for now. Every edit is an exact insert into the live body."
+  ],
+  "review": [
+    {
+      "item": "AUD-3",
+      "found": "Not a duplicate, but #131 already plans the queue the retries need.",
+      "change": "The task is blocked by #131 instead of building its own queue."
+    },
+    {
+      "item": "AUD-5 (#142)",
+      "found": "Another session has a rewrite of #142 drafted and not posted.",
+      "change": "The line goes into that draft, not into the live body."
+    }
+  ],
+  "changes": [
+    {
+      "id": "aud3",
+      "kind": "create",
+      "item": "AUD-3",
+      "title": "Retry failed invoice webhooks",
+      "body": "aud3.md",
+      "quote": "AUD-3: \"A webhook that fails is never sent again.\"",
+      "why": [
+        "A failed delivery is logged and dropped, so a customer whose endpoint was down for a minute never hears about the invoice.",
+        "#131 adds the job queue, so the retry is one consumer of it."
+      ],
+      "checked": [
+        "`gh issue list -R acme/tracker --state all --search \"webhook retry\"`: no match.",
+        "Placement copied from #129."
+      ],
+      "rejected": "Retrying inline in the request handler. It holds the request open and loses the retry on a restart.",
+      "placement": {
+        "labels": ["task"],
+        "milestone": "Q4",
+        "parent": 120,
+        "assignee": "octocat",
+        "blockedBy": 131,
+        "Project": "auto-add, Status Todo. Points and dates left empty for the team"
+      },
+      "decision": "Retry for 24 hours or for 3 days?"
+    },
+    {
+      "id": "e140",
+      "kind": "edit",
+      "item": "AUD-4",
+      "target": "#140",
+      "title": "Document the invoice states",
+      "why": "#140 lists the states but not the transition from `void` back to `open` that support uses."
+    },
+    {
+      "id": "r142",
+      "kind": "edit",
+      "item": "AUD-5",
+      "target": "#142",
+      "title": "Rewrite the dunning task",
+      "old": "142-rewrite.md",
+      "new": "142-rewrite-new.md",
+      "oldLabel": "Pending rewrite (not posted)",
+      "why": [
+        "AUD-5 asks how many reminders a customer gets.",
+        "The line rides with the pending rewrite of #142, so there is nothing to post on its own."
+      ],
+      "command": []
+    },
+    {
+      "id": "c118",
+      "kind": "comment",
+      "item": "AUD-6",
+      "target": "#118",
+      "title": "Billing decisions",
+      "body": "118-comment.md",
+      "why": "Readers of #118 follow the decisions there, and the refund rule changed.",
+      "result": "https://github.com/acme/tracker/issues/118#issuecomment-1"
+    },
+    {
+      "id": "f150",
+      "kind": "fields",
+      "target": "#150",
+      "title": "Move invoices to the new queue",
+      "changes": [
+        { "field": "Status (project)", "from": "Todo", "to": "In Progress" },
+        { "field": "Labels", "from": "task", "to": "task, billing" }
+      ],
+      "why": "The pull request for it is open.",
+      "command": [
+        "gh project item-edit --project-id <project-id> --id <item-id> --field-id <status-field-id> --single-select-option-id <in-progress-id>",
+        "gh issue edit 150 -R acme/tracker --add-label billing"
+      ]
+    },
+    {
+      "id": "pr",
+      "kind": "create",
+      "pr": true,
+      "title": "fix(webhooks): keep the delivery id on a retry",
+      "body": "pr-delivery-id.md",
+      "why": "AUD-2 is a two-line fix in the open webhooks branch, so it goes in as a pull request instead of a task.",
+      "placement": { "repo": "acme/billing", "base": "main", "head": "fix/delivery-id", "draft": true }
+    }
+  ],
+  "skipped": [
+    {
+      "group": "Already covered",
+      "item": "AUD-1",
+      "title": "Invoices in the customer's currency",
+      "why": "#97 already has the step."
+    },
+    {
+      "group": "No task for now",
+      "item": "AUD-7",
+      "title": "Invoice export",
+      "why": "Not now, by the call of 2026-10-20.",
+      "revisit": "When the reporting work starts."
+    }
+  ],
+  "labels": { "checked": "Duplicate search" }
+}

@@ -1,0 +1,14 @@
+.small-code .slidev-code {
+  font-size: 0.62rem !important;
+  line-height: 1.35 !important;
+}
+.tight table {
+  font-size: 0.8rem;
+}
+.tight td, .tight th {
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+.slidev-layout td:last-child {
+  white-space: nowrap;
+}

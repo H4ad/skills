@@ -1,0 +1,10 @@
+{
+  "name": "data-deck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "slidev slides.md --port 3030",
+    "png": "slidev export slides.md --format png --output .shots/slide --timeout 60000",
+    "pdf": "slidev export slides.md --with-clicks --output deck.pdf --timeout 60000"
+  }
+}
